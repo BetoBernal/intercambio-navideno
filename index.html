@@ -91,6 +91,7 @@ section h2{font-size:clamp(28px,4vw,38px);margin-bottom:6px}
       <div><label for="ev">Nombre del evento</label><input id="ev"></div>
       <div><label for="fe">Fecha y lugar</label><input id="fe"></div>
       <div><label for="tm">Qué se regala</label><input id="tm"></div>
+      <div><label for="bb">Regalo para bebés</label><input id="bb"></div>
       <div><label for="pr">Presupuesto (opcional)</label><input id="pr" placeholder="Sin presupuesto"></div>
       <div><label for="org">Organiza</label><input id="org"></div>
       <div class="two">
@@ -103,14 +104,15 @@ section h2{font-size:clamp(28px,4vw,38px);margin-bottom:6px}
 </section>
 
 <style>
-.add{display:grid;grid-template-columns:2fr 1.2fr 1.3fr 1.4fr 2fr auto;gap:10px;align-items:end;margin-top:18px}
+.add{display:grid;grid-template-columns:2fr 1.2fr 1.3fr 1.4fr 2fr 64px auto;gap:10px;align-items:end;margin-top:18px}
 @media(max-width:800px){.add{grid-template-columns:1fr 1fr}.add .btn{grid-column:1/-1}}
 .list{margin-top:18px;border:1px solid var(--line);border-radius:10px;overflow:hidden}
-.row{display:grid;grid-template-columns:2fr 1.2fr 1.3fr 1.4fr 2fr 44px;gap:10px;padding:10px 12px;border-top:1px solid var(--line);align-items:center}
+.row{display:grid;grid-template-columns:2fr 1.2fr 1.3fr 1.4fr 2fr 64px 44px;gap:10px;padding:10px 12px;border-top:1px solid var(--line);align-items:center}
 .row:first-child{border-top:0}
 .row.h{background:var(--soft);font-size:13px;font-weight:700;color:var(--muted)}
 .row input,.row select{min-height:40px;padding:6px 10px}
 .row .x{min-height:40px;padding:0;color:var(--red)}
+.bb{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600;margin:0;min-height:40px}.bb input{width:22px;height:22px;min-height:22px}
 @media(max-width:800px){.row{grid-template-columns:1fr 1fr}.row.h{display:none}.row .x{justify-self:end}}
 .tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;background:var(--pine);color:#fff}
 details{margin-top:16px;background:var(--soft);border-radius:10px;padding:12px 16px}
@@ -127,13 +129,14 @@ summary{cursor:pointer;font-weight:600;min-height:28px}
       <div><label for="aT">Teléfono</label><input id="aT" inputmode="tel" placeholder="81 1234 5678"></div>
       <div><label for="aM">Cómo le aviso</label><select id="aM"><option value="wa">WhatsApp</option><option value="sms">SMS</option><option value="per">En persona</option></select></div>
       <div><label for="aG">Familia</label><input id="aG" list="grupos"></div>
-      <div><label for="aI">Ideas de gorrito (opcional)</label><input id="aI" placeholder="Talla niño, color, con pompón…"></div>
+      <div><label for="aI">Ideas de regalo (opcional)</label><input id="aI" placeholder="Talla niño, color, con pompón…"></div>
+      <label class="bb" for="aB"><input type="checkbox" id="aB"> Bebé</label>
       <button class="pri btn" type="submit">Agregar</button>
     </form>
     <datalist id="grupos"></datalist>
     <details>
       <summary>Pegar lista completa (más rápido para 30 personas)</summary>
-      <p class="muted">Una persona por renglón: <b>Nombre, teléfono, familia, ideas</b>. Si alguien no tiene teléfono deja el espacio vacío: <i>Paquito, , Familia Paco, gorro de dinosaurio</i>.</p>
+      <p class="muted">Una persona por renglón: <b>Nombre, teléfono, familia, ideas</b>. Para un bebé agrega <i>bebé</i> al final. Si alguien no tiene teléfono deja el espacio vacío: <i>Paquito, , Familia Paco, gorro de dinosaurio</i>.</p>
       <textarea id="bulk" rows="6" placeholder="Paco, 8112345678, Familia Paco&#10;Paquito, , Familia Paco, gorro de dinosaurio"></textarea>
       <div class="bar"><button id="bulkB" type="button" class="pri">Agregar lista</button></div>
     </details>
@@ -238,7 +241,7 @@ function reveal(){
   document.body.classList.add('rv');
   try{const o=dec(h.slice(2));
     $('rvEv').textContent='🎁 '+(o.e||'');$('rvHi').textContent='Hola '+o.n;$('rvTo').textContent=o.r;
-    $('rvTema').textContent=o.t?'🧣 Regalo: '+o.t:'';$('rvIdeas').textContent=o.i?'💡 Ideas que dejó: '+o.i:'';
+    $('rvTema').textContent=o.t?(/juguet/i.test(o.t)?'🧸 Regalo: '+o.t+' (es bebé)':'🧣 Regalo: '+o.t):'';$('rvIdeas').textContent=o.i?'💡 Ideas que dejó: '+o.i:'';
     $('rvPr').textContent=o.p?'💰 Presupuesto: '+o.p:'';$('rvFe').textContent=o.f?'📅 '+o.f:'';
     $('rvA').hidden=false;$('rvB').hidden=true;$('rvErr').hidden=true;
   }catch(e){$('rvHi').textContent='Ups';$('rvA').hidden=true;$('rvB').hidden=true;$('rvErr').hidden=false}
@@ -277,7 +280,7 @@ Hola {nombre}, ya se hizo el sorteo 🎁 Aquí van las ligas de tu familia. Pás
 const MED=[['wa','WhatsApp'],['sms','SMS'],['per','En persona']];
 const med=x=>x.m||'wa';
 const sample=[["Paco","8111111111","Familia Paco",""],["Laura","8122222222","Familia Paco","Gorro tejido gris"],["Paquito","","Familia Paco","Gorro de dinosaurio, talla niño"],["Beto","8133333333","Familia Bernal",""],["Mariana","8144444444","Familia Bernal",""],["Suegro","8155555555","Los Hapos",""],["Suegra","","Los Hapos","Con pompón"],["Tía Sofía","8166666666","Familia Garza",""],["Diego","","Familia Garza",""]];
-let S={ev:'Intercambio de gorritos 2026',fe:'25 de diciembre, en casa de Los Hapos',tm:'Gorrito para el frío',pr:'',org:'Beto',tpl:TPL,ftpl:FTPL,
+let S={ev:'Intercambio de gorritos 2026',fe:'25 de diciembre, en casa de Los Hapos',tm:'Gorrito para el frío',bb:'Juguete',pr:'',org:'Beto',tpl:TPL,ftpl:FTPL,
   mode:'fam',heads:{},
   p:sample.map((r,i)=>({id:'p'+i,n:r[0],t:r[1],g:r[2],i:r[3],m:'wa'})),a:null,sent:{},show:false};
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.p){
@@ -292,13 +295,13 @@ const say=t=>{$('msg').textContent=t};
 const phone=t=>{let d=String(t||'').replace(/\D/g,'');if(d.length===13&&d.startsWith('521'))d='52'+d.slice(3);if(d.length===10)d='52'+d;return d.length>=11?d:''};
 const byId=id=>S.p.find(p=>p.id===id);
 const BASE=location.href.split('#')[0];
-const linkFor=x=>{const r=byId(S.a[x.id]);return BASE+'#g-'+enc({n:x.n,r:r.n,i:r.i,t:S.tm,p:S.pr,f:S.fe,e:S.ev})};
-const vars=(t,x)=>t.split('\n').filter(l=>!(/\{presupuesto\}/.test(l)&&!S.pr.trim())&&!(/\{fecha\}/.test(l)&&!S.fe.trim())&&!(/\{tema\}/.test(l)&&!S.tm.trim())).join('\n').replace(/\{presupuesto\}/g,S.pr).replace(/\{fecha\}/g,S.fe).replace(/\{tema\}/g,S.tm).replace(/\{evento\}/g,S.ev).replace(/\{organiza\}/g,S.org).replace(/\{nombre\}/g,x.n);
+const linkFor=x=>{const r=byId(S.a[x.id]);return BASE+'#g-'+enc({n:x.n,r:r.n,i:r.i,t:r.b?(S.bb||'Juguete'):S.tm,p:S.pr,f:S.fe,e:S.ev})};
+const vars=(t,x)=>t.split('\n').filter(l=>!(/\{presupuesto\}/.test(l)&&!S.pr.trim())&&!(/\{fecha\}/.test(l)&&!S.fe.trim())&&!(/\{tema\}/.test(l)&&!S.tm.trim())).join('\n').replace(/\{presupuesto\}/g,S.pr).replace(/\{fecha\}/g,S.fe).replace(/\{tema\}/g,S.tm+(S.p.some(p=>p.b)?' (si te toca un bebé: '+(S.bb||'juguete').toLowerCase()+')':'')).replace(/\{evento\}/g,S.ev).replace(/\{organiza\}/g,S.org).replace(/\{nombre\}/g,x.n);
 const msgPer=x=>vars(S.tpl,x).replace(/\{liga\}/g,linkFor(x)).replace(/\{asignado\}/g,byId(S.a[x.id]).n).replace(/\{ligas\}/g,linkFor(x));
 const msgFam=(head,mem)=>vars(S.ftpl,head).replace(/\{ligas\}/g,mem.map(m=>`🎅 *${m.n}*, da click aquí para saber quién te tocó:\n${linkFor(m)}`).join('\n\n')).replace(/\{liga\}/g,linkFor(head)).replace(/\{asignado\}/g,byId(S.a[head.id]).n);
 const sendHref=(x,text)=>{const ph=phone(x.t),t=encodeURIComponent(text);if(!ph)return'';return med(x)==='sms'?`sms:+${ph}?&body=${t}`:`https://api.whatsapp.com/send?phone=${ph}&text=${t}`};
 
-['ev','fe','tm','pr','org','tpl','ftpl'].forEach(k=>{$(k).value=S[k];$(k).addEventListener('input',()=>{S[k]=$(k).value;save();renderCards();renderGrp();head()})});
+['ev','fe','tm','bb','pr','org','tpl','ftpl'].forEach(k=>{$(k).value=S[k]||'';$(k).addEventListener('input',()=>{S[k]=$(k).value;save();renderCards();renderGrp();head()})});
 
 function head(){
   $('sDatos').textContent=[S.tm,S.fe.split(',')[0]].filter(Boolean).join(' · ');
@@ -309,13 +312,14 @@ function head(){
 function renderList(){
   const gs=[...new Set(S.p.map(x=>x.g).filter(Boolean))];
   $('grupos').innerHTML=gs.map(g=>`<option value="${esc(g)}">`).join('');
-  $('list').innerHTML=`<div class="row h"><span>Nombre</span><span>Teléfono</span><span>Cómo le aviso</span><span>Familia</span><span>Ideas de gorrito</span><span></span></div>`+
+  $('list').innerHTML=`<div class="row h"><span>Nombre</span><span>Teléfono</span><span>Cómo le aviso</span><span>Familia</span><span>Ideas de regalo</span><span>Bebé</span><span></span></div>`+
    (S.p.length?S.p.map(x=>`<div class="row" data-id="${x.id}">
     <input data-k="n" value="${esc(x.n)}" aria-label="Nombre">
     <input data-k="t" value="${esc(x.t)}" inputmode="tel" aria-label="Teléfono" placeholder="${x.g?'Opcional':''}">
     <select data-k="m" aria-label="Cómo le aviso">${MED.map(([v,l])=>`<option value="${v}" ${med(x)===v?'selected':''}>${l}</option>`).join('')}</select>
     <input data-k="g" value="${esc(x.g)}" list="grupos" aria-label="Familia">
     <input data-k="i" value="${esc(x.i)}" aria-label="Ideas">
+    <label class="bb"><input type="checkbox" data-k="b" ${x.b?'checked':''} aria-label="${esc(x.n)} es bebé"> 👶</label>
     <button class="x" data-del aria-label="Quitar a ${esc(x.n)}">✕</button></div>`).join('')
    :`<div class="row"><span class="muted">Aún no hay participantes.</span></div>`);
   $('cnt').textContent=S.p.length+' participantes';
@@ -326,15 +330,15 @@ function renderList(){
 }
 function changed(){if(S.a){S.a=null;S.sent={};say('La lista cambió: vuelve a hacer el sorteo.')}save();renderCards();renderGrp()}
 
-$('list').addEventListener('change',e=>{const r=e.target.closest('.row');if(!r||!e.target.dataset.k)return;const x=byId(r.dataset.id),k=e.target.dataset.k;x[k]=e.target.value.trim();
-  if(['i','t','m'].includes(k)){save();renderCards();renderList();return}changed();renderList()});
+$('list').addEventListener('change',e=>{const r=e.target.closest('.row');if(!r||!e.target.dataset.k)return;const x=byId(r.dataset.id),k=e.target.dataset.k;x[k]=k==='b'?e.target.checked:e.target.value.trim();
+  if(['i','t','m','b'].includes(k)){save();renderCards();renderList();return}changed();renderList()});
 $('list').addEventListener('click',e=>{if(!e.target.closest('[data-del]'))return;const id=e.target.closest('.row').dataset.id;S.p=S.p.filter(p=>p.id!==id);changed();renderList()});
 const uid=()=>'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 $('addF').addEventListener('submit',e=>{e.preventDefault();const n=$('aN').value.trim();if(!n)return;
-  S.p.push({id:uid(),n,t:$('aT').value.trim(),m:$('aM').value,g:$('aG').value.trim(),i:$('aI').value.trim()});
+  S.p.push({id:uid(),n,t:$('aT').value.trim(),m:$('aM').value,g:$('aG').value.trim(),i:$('aI').value.trim(),b:$('aB').checked});$('aB').checked=false;
   ['aN','aT','aI'].forEach(k=>$(k).value='');$('aN').focus();changed();renderList()});
 $('bulkB').addEventListener('click',()=>{const rows=$('bulk').value.split('\n').map(l=>l.split(/\t|,/).map(s=>s.trim())).filter(r=>r[0]);
-  rows.forEach(r=>S.p.push({id:uid(),n:r[0],t:r[1]||'',m:'wa',g:r[2]||'',i:r.slice(3).filter(Boolean).join(', ')}));$('bulk').value='';changed();renderList();say(rows.length+' personas agregadas.')});
+  const isB=v=>/^beb[eé]$/i.test(v);rows.forEach(r=>{const ex=r.slice(3).filter(Boolean);S.p.push({id:uid(),n:r[0],t:r[1]||'',m:'wa',g:r[2]||'',i:ex.filter(v=>!isB(v)).join(', '),b:ex.some(isB)})});$('bulk').value='';changed();renderList();say(rows.length+' personas agregadas.')});
 let clrArm=false;
 $('clr').addEventListener('click',()=>{if(!clrArm){clrArm=true;$('clr').textContent='¿Seguro? Toca otra vez';setTimeout(()=>{clrArm=false;$('clr').textContent='Borrar todos'},3000);return}
   S.p=[];S.heads={};clrArm=false;$('clr').textContent='Borrar todos';changed();renderList()});
@@ -380,7 +384,7 @@ function renderCards(){
     const main=solo&&med(h)==='per'?`<button type="button" class="wa" data-per="${h.id}">Mostrar en persona</button>`
       :`<a class="wa ${href?'':'off'}" href="${href||'#'}" ${med(h)==='sms'?'':'target="_blank" rel="noopener"'} data-wa>${med(h)==='sms'?'Enviar SMS':'Enviar por WhatsApp'}${solo?'':' a '+esc(h.n)}</a>`;
     const who=solo?`<div class="to">${S.show?'Le regala a <b>'+esc(byId(S.a[h.id]).n)+'</b>':'Asignación oculta 🔒'}${ph||med(h)==='per'?'':' · <b style="color:var(--red)">falta teléfono</b>'}</div>`
-      :`<ul>${u.mem.map(m=>`<li>${esc(m.n)}${S.show?' → <b>'+esc(byId(S.a[m.id]).n)+'</b>':''} <button type="button" data-per="${m.id}" style="min-height:32px;padding:2px 8px;font-size:13px;margin-left:4px">en persona</button></li>`).join('')}</ul>
+      :`<ul>${u.mem.map(m=>`<li>${esc(m.n)}${m.b?' 👶':''}${S.show?' → <b>'+esc(byId(S.a[m.id]).n)+'</b>'+(byId(S.a[m.id]).b?' 🧸':''):''} <button type="button" data-per="${m.id}" style="min-height:32px;padding:2px 8px;font-size:13px;margin-left:4px">en persona</button></li>`).join('')}</ul>
        <label class="muted" style="margin:0">Se lo mando a:<select data-head="${esc(u.g)}" style="margin-top:4px">${u.mem.filter(m=>phone(m.t)).map(m=>`<option value="${m.id}" ${m.id===h.id?'selected':''}>${esc(m.n)} (${med(m)==='sms'?'SMS':'WhatsApp'})</option>`).join('')||'<option>Nadie tiene teléfono</option>'}</select></label>`;
     return `<div class="card ${done?'ok':''}" data-key="${esc(u.key)}">
       <div class="top"><span class="nm">${esc(solo?h.n:u.g)}</span>${solo&&h.g?`<span class="tag">${esc(h.g)}</span>`:solo?'':`<span class="tag">${u.mem.length} personas</span>`}</div>
@@ -395,7 +399,7 @@ $('cards').addEventListener('click',async e=>{const c=e.target.closest('.card');
   if(e.target.closest('[data-cp]')){const h=headOf(u);try{await navigator.clipboard.writeText(u.g?msgFam(h,u.mem):msgPer(h));say('Mensaje copiado.')}catch(err){say('No se pudo copiar en este navegador.')}}
   const pb=e.target.closest('[data-per]');if(pb){const x=byId(pb.dataset.per),r=byId(S.a[x.id]);
     curId=x.id;$('ovA').hidden=false;$('ovB').hidden=true;$('ovWho').textContent=x.n;$('ovName').textContent=x.n;$('ovTo').textContent=r.n;
-    $('ovIdeas').textContent=r.i?'Ideas que dejó: '+r.i:'';$('ovMeta').textContent=[S.tm,S.pr.trim()&&'Presupuesto: '+S.pr,S.fe].filter(Boolean).join(' · ');
+    $('ovIdeas').textContent=r.i?'Ideas que dejó: '+r.i:'';$('ovMeta').textContent=[r.b?(S.bb||'Juguete')+' (es bebé)':S.tm,S.pr.trim()&&'Presupuesto: '+S.pr,S.fe].filter(Boolean).join(' · ');
     $('ov').hidden=false;$('ovSee').focus()}});
 $('cards').addEventListener('change',e=>{const c=e.target.closest('.card');if(!c)return;
   if(e.target.matches('[data-head]')){S.heads[e.target.dataset.head]=e.target.value;save();renderCards();return}
@@ -406,12 +410,12 @@ $('ovSee').addEventListener('click',()=>{$('ovA').hidden=true;$('ovB').hidden=fa
 $('ovDone').addEventListener('click',()=>{S.sent[curId]=true;save();$('ov').hidden=true;renderCards();head();say('Listo. Asignación entregada en persona.')});
 $('ovX').addEventListener('click',()=>{$('ov').hidden=true});
 
-function renderGrp(){$('grp').value=`🎄 *${S.ev}* 🎄\n\nYa estamos ${S.p.length} en el intercambio.\n🧣 Regalo: ${S.tm}${S.pr.trim()?'\n💰 Presupuesto: '+S.pr:''}\n📅 ${S.fe}\n\nEn un rato le mando a cada familia las ligas secretas. Papás: a cada hijo pásenle la suya sin abrirla 🤫\nSi quieren, dejen aquí sus ideas (talla, color).\n\n— ${S.org}`}
+function renderGrp(){$('grp').value=`🎄 *${S.ev}* 🎄\n\nYa estamos ${S.p.length} en el intercambio.\n🧣 Regalo: ${S.tm}${S.p.some(x=>x.b)?'\n🧸 A quien le toque un bebé: '+(S.bb||'juguete').toLowerCase():''}${S.pr.trim()?'\n💰 Presupuesto: '+S.pr:''}\n📅 ${S.fe}\n\nEn un rato le mando a cada familia las ligas secretas. Papás: a cada hijo pásenle la suya sin abrirla 🤫\nSi quieren, dejen aquí sus ideas (talla, color).\n\n— ${S.org}`}
 const copy=async(id,t)=>{try{await navigator.clipboard.writeText($(id).value);say(t)}catch(e){$(id).select();say('Selecciona y copia el texto manualmente.')}};
 $('cpG').addEventListener('click',()=>copy('grp','Mensaje para el grupo copiado.'));
 $('cpB').addEventListener('click',()=>copy('bk','Respaldo copiado.'));
 $('ldB').addEventListener('click',()=>{try{const s=JSON.parse(decodeURIComponent(escape(atob($('bk').value.trim()))));if(!s.p)throw 0;S=Object.assign(S,s);
-  ['ev','fe','tm','pr','org','tpl','ftpl'].forEach(k=>$(k).value=S[k]||'');save();renderList();renderCards();renderGrp();head();say('Respaldo cargado.')}catch(e){say('El código de respaldo no es válido.')}});
+  ['ev','fe','tm','bb','pr','org','tpl','ftpl'].forEach(k=>$(k).value=S[k]||'');save();renderList();renderCards();renderGrp();head();say('Respaldo cargado.')}catch(e){say('El código de respaldo no es válido.')}});
 
 save();renderList();renderCards();renderGrp();head();
 }
