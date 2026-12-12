@@ -361,7 +361,7 @@ $('go').addEventListener('click',()=>{
   if(S.a&&!b.dataset.arm){b.dataset.arm=1;b.textContent='¿Repetir sorteo? Toca otra vez';setTimeout(()=>{delete b.dataset.arm;renderCards()},3000);return}
   delete b.dataset.arm;
   const a=draw();if(!a){say('No se encontró una combinación válida. Revisa que ninguna familia tenga más de la mitad de las personas.');return}
-  S.a=a;S.sent={};S.show=false;save();renderCards();renderGrp();head();
+  S.a=a;S.sent={};S.show=false;$('vbox').hidden=true;save();renderCards();renderGrp();head();
   say(`Sorteo listo para ${S.p.length} personas. Ahora manda los mensajes con los botones verdes.`);
 });
 $('ver').addEventListener('click',()=>{
