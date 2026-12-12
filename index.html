@@ -225,8 +225,12 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 
 /* ---- codificación de ligas (solo letras y números) ---- */
 const B62='0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz',XK='hapos-gorritos';
-const enc=o=>{const b=new TextEncoder().encode(JSON.stringify(o));let n=1n;for(let i=0;i<b.length;i++)n=n*256n+BigInt(b[i]^XK.charCodeAt(i%XK.length));let s='';while(n>0n){s=B62[Number(n%62n)]+s;n/=62n}return s};
-const dec=s=>{let n=0n;for(const c of s){const v=B62.indexOf(c);if(v<0)throw 0;n=n*62n+BigInt(v)}const a=[];while(n>255n){a.unshift(Number(n%256n));n/=256n}return JSON.parse(new TextDecoder().decode(new Uint8Array(a.map((x,i)=>x^XK.charCodeAt(i%XK.length)))))};
+const DEF={t:'Gorrito para el frío',f:'25 de diciembre, en casa de Los Hapos',e:'Intercambio de gorritos 2026',p:''};
+const FK=['n','r','i','t','f','e','p'];
+const pack=o=>{const a=FK.map(k=>{const v=(o[k]||'').trim();return k in DEF&&v===DEF[k]?'':(k in DEF&&!v?'-':v)});while(a.length&&a[a.length-1]==='')a.pop();return a.join('\n')};
+const unpack=s=>{if(s[0]==='{')return JSON.parse(s);const a=s.split('\n'),o={};FK.forEach((k,i)=>{const v=a[i]||'';o[k]=v==='-'?'':(v===''&&k in DEF?DEF[k]:v)});return o};
+const enc=o=>{const b=new TextEncoder().encode(pack(o));let n=1n;for(let i=0;i<b.length;i++)n=n*256n+BigInt(b[i]^XK.charCodeAt(i%XK.length));let s='';while(n>0n){s=B62[Number(n%62n)]+s;n/=62n}return s};
+const dec=s=>{let n=0n;for(const c of s){const v=B62.indexOf(c);if(v<0)throw 0;n=n*62n+BigInt(v)}const a=[];while(n>255n){a.unshift(Number(n%256n));n/=256n}return unpack(new TextDecoder().decode(new Uint8Array(a.map((x,i)=>x^XK.charCodeAt(i%XK.length)))))};
 
 function reveal(){
   const h=location.hash.slice(1);
@@ -247,9 +251,11 @@ reveal();
 /* ---- organizador ---- */
 const KEY='intercambio-familiar-v1';
 const OLD_TPL='🎁 *{evento}*\n\nHola {nombre}, ya se hizo el sorteo del intercambio.';
-const TPL=`🎁 *{evento}*
+const TPL=`🎄 *{evento}*
 
-Hola {nombre}, ya se hizo el sorteo. Abre tu liga para ver a quién le regalas. Es solo para ti:
+Hola {nombre}, ya se hizo el sorteo 🎁
+
+🎅 *Da click aquí para saber quién te tocó:*
 {liga}
 
 🧣 Regalo: {tema}
@@ -257,9 +263,9 @@ Hola {nombre}, ya se hizo el sorteo. Abre tu liga para ver a quién le regalas. 
 📅 {fecha}
 
 — {organiza}`;
-const FTPL=`🎁 *{evento}*
+const FTPL=`🎄 *{evento}*
 
-Hola {nombre}, ya se hizo el sorteo. Aquí van las ligas de tu familia. Pásale a cada quien la suya *sin abrirla*, para que siga siendo sorpresa:
+Hola {nombre}, ya se hizo el sorteo 🎁 Aquí van las ligas de tu familia. Pásale a cada quien la suya *sin abrirla*, para que siga siendo sorpresa:
 
 {ligas}
 
@@ -275,7 +281,8 @@ let S={ev:'Intercambio de gorritos 2026',fe:'25 de diciembre, en casa de Los Hap
   mode:'fam',heads:{},
   p:sample.map((r,i)=>({id:'p'+i,n:r[0],t:r[1],g:r[2],i:r[3],m:'wa'})),a:null,sent:{},show:false};
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.p){
-  if(!s.tpl||s.tpl.startsWith(OLD_TPL))s.tpl=TPL;
+  if(!s.tpl||s.tpl.startsWith(OLD_TPL)||s.tpl.includes('Abre tu liga para ver a quién le regalas'))s.tpl=TPL;
+  if(s.ftpl&&s.ftpl.startsWith('🎁 *{evento}*\n\nHola {nombre}, ya se hizo el sorteo. Aquí van'))s.ftpl=FTPL;
   if(s.ev==='Intercambio Navidad 2026')s.ev=S.ev;
   if(s.fe==='24 de diciembre, en casa de la abuela')s.fe=S.fe;
   if(['$500','$300'].includes(s.pr))s.pr='';
@@ -285,11 +292,11 @@ const say=t=>{$('msg').textContent=t};
 const phone=t=>{let d=String(t||'').replace(/\D/g,'');if(d.length===13&&d.startsWith('521'))d='52'+d.slice(3);if(d.length===10)d='52'+d;return d.length>=11?d:''};
 const byId=id=>S.p.find(p=>p.id===id);
 const BASE=location.href.split('#')[0];
-const linkFor=x=>{const r=byId(S.a[x.id]);return BASE+'#g-'+enc({n:x.n,r:r.n,i:r.i||undefined,t:S.tm||undefined,p:S.pr||undefined,f:S.fe||undefined,e:S.ev||undefined})};
+const linkFor=x=>{const r=byId(S.a[x.id]);return BASE+'#g-'+enc({n:x.n,r:r.n,i:r.i,t:S.tm,p:S.pr,f:S.fe,e:S.ev})};
 const vars=(t,x)=>t.split('\n').filter(l=>!(/\{presupuesto\}/.test(l)&&!S.pr.trim())&&!(/\{fecha\}/.test(l)&&!S.fe.trim())&&!(/\{tema\}/.test(l)&&!S.tm.trim())).join('\n').replace(/\{presupuesto\}/g,S.pr).replace(/\{fecha\}/g,S.fe).replace(/\{tema\}/g,S.tm).replace(/\{evento\}/g,S.ev).replace(/\{organiza\}/g,S.org).replace(/\{nombre\}/g,x.n);
 const msgPer=x=>vars(S.tpl,x).replace(/\{liga\}/g,linkFor(x)).replace(/\{asignado\}/g,byId(S.a[x.id]).n).replace(/\{ligas\}/g,linkFor(x));
-const msgFam=(head,mem)=>vars(S.ftpl,head).replace(/\{ligas\}/g,mem.map(m=>`👉 *${m.n}*:\n${linkFor(m)}`).join('\n\n')).replace(/\{liga\}/g,linkFor(head)).replace(/\{asignado\}/g,byId(S.a[head.id]).n);
-const sendHref=(x,text)=>{const ph=phone(x.t),t=encodeURIComponent(text);if(!ph)return'';return med(x)==='sms'?`sms:+${ph}?&body=${t}`:`https://wa.me/${ph}?text=${t}`};
+const msgFam=(head,mem)=>vars(S.ftpl,head).replace(/\{ligas\}/g,mem.map(m=>`🎅 *${m.n}*, da click aquí para saber quién te tocó:\n${linkFor(m)}`).join('\n\n')).replace(/\{liga\}/g,linkFor(head)).replace(/\{asignado\}/g,byId(S.a[head.id]).n);
+const sendHref=(x,text)=>{const ph=phone(x.t),t=encodeURIComponent(text);if(!ph)return'';return med(x)==='sms'?`sms:+${ph}?&body=${t}`:`https://api.whatsapp.com/send?phone=${ph}&text=${t}`};
 
 ['ev','fe','tm','pr','org','tpl','ftpl'].forEach(k=>{$(k).value=S[k];$(k).addEventListener('input',()=>{S[k]=$(k).value;save();renderCards();renderGrp();head()})});
 
