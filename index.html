@@ -180,11 +180,13 @@ summary{cursor:pointer;font-weight:600;min-height:28px}
     <div class="draw">
       <button class="pri" id="go" type="button">Hacer sorteo</button>
       <div class="seg" role="group" aria-label="Forma de envío"><button type="button" id="mFam">Por familia</button><button type="button" id="mPer">Por persona</button></div>
+      <button id="ver" type="button">Verificar sorteo</button>
       <button id="show" type="button">Mostrar asignaciones</button>
       <div class="prog" aria-label="Avance de envíos"><i id="pg"></i></div>
       <span id="pgt" class="muted"></span>
     </div>
     <p id="msg" role="status"></p>
+    <div id="vbox" hidden style="background:var(--soft);border-left:4px solid var(--wa);border-radius:10px;padding:14px 16px;margin-top:6px"></div>
     <div class="cards" id="cards"></div>
 
     <div class="panel">
@@ -362,6 +364,23 @@ $('go').addEventListener('click',()=>{
   S.a=a;S.sent={};S.show=false;save();renderCards();renderGrp();head();
   say(`Sorteo listo para ${S.p.length} personas. Ahora manda los mensajes con los botones verdes.`);
 });
+$('ver').addEventListener('click',()=>{
+  if(!S.a){say('Primero haz el sorteo.');return}
+  const P=S.p,ids=P.map(x=>x.id),rec=ids.map(id=>S.a[id]);
+  let c=0,x=ids[0];do{x=S.a[x];c++}while(x&&x!==ids[0]&&c<=ids.length);
+  let links=true;try{P.forEach(p=>{const o=dec(linkFor(p).split('#g-')[1]);if(o.n!==p.n||o.r!==byId(S.a[p.id]).n)links=false})}catch(e){links=false}
+  const checks=[
+    [ids.every(id=>S.a[id]&&byId(S.a[id])),`Las ${P.length} personas tienen a quién regalarle`],
+    [new Set(rec).size===P.length,`Las ${P.length} personas reciben exactamente un regalo`],
+    [ids.every(id=>S.a[id]!==id),'Nadie se regala a sí mismo'],
+    [P.every(p=>!p.g||byId(S.a[p.id]).g!==p.g),'Nadie le regala a alguien de su propia familia'],
+    [ids.every(id=>S.a[S.a[id]]!==id),'No hay parejas que se regalen mutuamente'],
+    [c===P.length,'Es una sola cadena que pasa por todos'],
+    [links,'Cada liga abre con la asignación correcta']];
+  const ok=checks.every(k=>k[0]);
+  $('vbox').hidden=false;$('vbox').style.borderLeftColor=ok?'var(--wa)':'var(--red)';
+  $('vbox').innerHTML=`<b>${ok?'El sorteo está bien hecho':'Hay un problema: vuelve a sortear'}</b><ul style="margin:8px 0 0;padding-left:0;list-style:none">${checks.map(k=>`<li>${k[0]?'✅':'❌'} ${k[1]}</li>`).join('')}</ul><p class="muted" style="margin:8px 0 0">Se revisó sin mostrar quién le regala a quién.</p>`;
+});
 $('show').addEventListener('click',()=>{S.show=!S.show;save();renderCards()});
 $('mFam').addEventListener('click',()=>{S.mode='fam';save();renderCards()});
 $('mPer').addEventListener('click',()=>{S.mode='per';save();renderCards()});
@@ -376,7 +395,7 @@ const headOf=u=>{if(!u.g)return u.mem[0];const h=u.mem.find(m=>m.id===S.heads[u.
 function renderCards(){
   $('go').textContent=S.a?'Volver a sortear':'Hacer sorteo';
   $('mFam').setAttribute('aria-pressed',S.mode==='fam');$('mPer').setAttribute('aria-pressed',S.mode!=='fam');
-  $('show').style.display=S.a?'':'none';$('show').textContent=S.show?'Ocultar asignaciones':'Mostrar asignaciones';
+  $('show').style.display=S.a?'':'none';$('ver').style.display=S.a?'':'none';if(!S.a)$('vbox').hidden=true;$('show').textContent=S.show?'Ocultar asignaciones':'Mostrar asignaciones';
   if(!S.a){$('cards').innerHTML='';$('pg').style.width='0';$('pgt').textContent='';return}
   $('cards').innerHTML=units().map(u=>{
     const h=headOf(u),solo=!u.g,done=u.mem.every(m=>S.sent[m.id]),ph=phone(h.t);
