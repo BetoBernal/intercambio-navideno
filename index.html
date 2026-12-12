@@ -289,14 +289,15 @@ const sample=[["Paco","8111111111","Familia Paco",""],["Laura","8122222222","Fam
 let S={ev:'Intercambio de gorritos 2026',fe:'25 de diciembre, en casa de Los Hapos',tm:'Gorrito para el frío',bb:'Juguete a su elección',pr:'',org:'Beto',tpl:TPL,ftpl:FTPL,
   mode:'fam',heads:{},
   p:sample.map((r,i)=>({id:'p'+i,n:r[0],t:r[1],g:r[2],i:r[3],m:'wa'})),a:null,sent:{},show:false};
-try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.p){
+const migrate=s=>{
   if(!s.tpl||s.tpl.startsWith(OLD_TPL)||s.tpl.includes('Abre tu liga para ver a quién le regalas'))s.tpl=TPL;
   if(s.ftpl&&s.ftpl.startsWith('🎁 *{evento}*\n\nHola {nombre}, ya se hizo el sorteo. Aquí van'))s.ftpl=FTPL;
   if(s.ev==='Intercambio Navidad 2026')s.ev=S.ev;
   if(s.fe==='24 de diciembre, en casa de la abuela')s.fe=S.fe;
   if(['$500','$300'].includes(s.pr))s.pr='';
   if(!s.bb||s.bb==='Juguete')s.bb='Juguete a su elección';
-  S=Object.assign(S,s)}}catch(e){}
+  delete s.lk;return s};
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.p)S=Object.assign(S,migrate(s))}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}$('bk').value=btoa(unescape(encodeURIComponent(JSON.stringify(S))))};
 const say=t=>{$('msg').textContent=t};
 const phone=t=>{let d=String(t||'').replace(/\D/g,'');if(d.length===13&&d.startsWith('521'))d='52'+d.slice(3);if(d.length===10)d='52'+d;return d.length>=11?d:''};
@@ -448,7 +449,7 @@ function renderGrp(){$('grp').value=`🎄 *${S.ev}* 🎄\n\nYa estamos ${S.p.len
 const copy=async(id,t)=>{try{await navigator.clipboard.writeText($(id).value);say(t)}catch(e){$(id).select();say('Selecciona y copia el texto manualmente.')}};
 $('cpG').addEventListener('click',()=>copy('grp','Mensaje para el grupo copiado.'));
 $('cpB').addEventListener('click',()=>copy('bk','Respaldo copiado.'));
-$('ldB').addEventListener('click',()=>{try{const s=JSON.parse(decodeURIComponent(escape(atob($('bk').value.trim()))));if(!s.p)throw 0;S=Object.assign(S,s);
+$('ldB').addEventListener('click',()=>{try{const s=JSON.parse(decodeURIComponent(escape(atob($('bk').value.trim()))));if(!s.p)throw 0;S=Object.assign(S,migrate(s));
   ['ev','fe','tm','bb','pr','org','tpl','ftpl'].forEach(k=>$(k).value=S[k]||'');save();renderList();renderCards();renderGrp();head();say('Respaldo cargado.')}catch(e){say('El código de respaldo no es válido.')}});
 
 save();renderList();renderCards();renderGrp();head();
