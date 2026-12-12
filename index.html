@@ -39,6 +39,7 @@ body.rv #rv{display:flex}
 #rv button{background:#fff;color:var(--red);border:0;font-size:18px;padding:16px 28px;margin-top:20px}
 #rv [hidden]{display:none}
 </style>
+<audio id="jo" src="jojojo.mp3" preload="auto"></audio>
 <div id="rv" role="main">
   <div class="in">
     <div class="ev" id="rvEv"></div>
@@ -49,6 +50,7 @@ body.rv #rv{display:flex}
       <div class="big" id="rvTo"></div>
       <div class="gift"><p id="rvTema"></p><p id="rvIdeas"></p><p id="rvPr"></p><p id="rvFe"></p></div>
       <p style="margin-top:18px">Es secreto, no se lo digas a nadie 🤫</p>
+      <button id="rvPlay" type="button" style="font-size:15px;padding:10px 18px;margin-top:6px">🔊 Escuchar a Santa otra vez</button>
     </div>
     <p id="rvErr" hidden>Esta liga no es válida. Pídele una nueva a quien organiza.</p>
   </div>
@@ -249,7 +251,9 @@ function reveal(){
   }catch(e){$('rvHi').textContent='Ups';$('rvA').hidden=true;$('rvB').hidden=true;$('rvErr').hidden=false}
   return true;
 }
-$('rvSee').addEventListener('click',()=>{$('rvA').hidden=true;$('rvB').hidden=false});
+const jo=()=>{const a=$('jo');try{a.currentTime=0;const p=a.play();if(p)p.catch(()=>{})}catch(e){}};
+$('rvSee').addEventListener('click',()=>{$('rvA').hidden=true;$('rvB').hidden=false;jo()});
+$('rvPlay').addEventListener('click',jo);
 window.addEventListener('hashchange',reveal);
 reveal();
 
@@ -436,8 +440,8 @@ $('cards').addEventListener('change',e=>{const c=e.target.closest('.card');if(!c
   if(e.target.matches('[data-ok]')){unitOf(c.dataset.key).mem.forEach(m=>S.sent[m.id]=e.target.checked);save();renderCards();head()}});
 
 let curId=null;
-$('ovSee').addEventListener('click',()=>{$('ovA').hidden=true;$('ovB').hidden=false;$('ovDone').focus()});
-$('ovDone').addEventListener('click',()=>{S.sent[curId]=true;save();$('ov').hidden=true;renderCards();head();say('Listo. Asignación entregada en persona.')});
+$('ovSee').addEventListener('click',()=>{$('ovA').hidden=true;$('ovB').hidden=false;jo();$('ovDone').focus()});
+$('ovDone').addEventListener('click',()=>{try{$('jo').pause()}catch(e){}S.sent[curId]=true;save();$('ov').hidden=true;renderCards();head();say('Listo. Asignación entregada en persona.')});
 $('ovX').addEventListener('click',()=>{$('ov').hidden=true});
 
 function renderGrp(){$('grp').value=`🎄 *${S.ev}* 🎄\n\nYa estamos ${S.p.length} en el intercambio.\n🧣 Regalo: ${S.tm}${S.p.some(x=>x.b)?'\n🧸 A quien le toque un bebé: '+(S.bb||'juguete').toLowerCase():''}${S.pr.trim()?'\n💰 Presupuesto: '+S.pr:''}\n📅 ${S.fe}\n\nEn un rato le mando a cada familia las ligas secretas. Papás: a cada hijo pásenle la suya sin abrirla 🤫\nSi quieren, dejen aquí sus ideas (talla, color).\n\n— ${S.org}`}
