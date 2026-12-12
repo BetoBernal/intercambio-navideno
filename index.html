@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Intercambio de regalos familiar</title>
+<meta name="claude:search" content="Herramienta para organizar un intercambio de regalos (amigo secreto, Santa secreto) entre varias familias. Se capturan participantes por familia, se hace el sorteo evitando que alguien le regale a alguien de su propia casa, y cada quien recibe una liga personal que muestra solo su asignación. Las ligas se envían por WhatsApp o SMS, a cada persona o al papá o mamá de cada familia. Diseño navideño en rojo y verde pino.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1a14);--ink:light-dark(#14201b,#eef3ef);--red:#b3122e;--pine:light-dark(#0f3d2e,#123f30);--soft:light-dark(#f4f1ec,#13261e);--line:light-dark(#ddd6cc,#2a4136);--muted:light-dark(#5b665f,#a9b8ae);--wa:#1da851}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"DM Serif Display",Georgia,serif;font-weight:400;line-height:1.05;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 18px}
+button,input,textarea,select{font:inherit;font-size:16px;color:inherit}
+input,textarea,select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);min-height:44px}
+button{min-height:44px;padding:10px 16px;border-radius:8px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:600}
+button.pri{background:var(--red);border-color:var(--red);color:#fff}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #f2b705;outline-offset:2px}
+label{font-size:14px;font-weight:600;display:block;margin-bottom:4px}
+.muted{color:var(--muted);font-size:14px}
+body.rv #app{display:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#rv{display:none;min-height:100vh;background:var(--red);color:#fff;align-items:center;justify-content:center;padding:28px 20px;text-align:center}
+body.rv #rv{display:flex}
+#rv .in{max-width:560px}
+#rv .ev{font-size:15px;opacity:.85}
+#rv h1{font-size:clamp(36px,9vw,56px);margin:10px 0 6px}
+#rv .big{font-family:"DM Serif Display",serif;font-size:clamp(44px,12vw,80px);line-height:1.02;margin:16px 0}
+#rv .gift{background:#fff;color:var(--ink);border-radius:14px;padding:16px 18px;margin-top:18px;text-align:start;font-size:15px}
+#rv .gift p{margin:4px 0}
+#rv button{background:#fff;color:var(--red);border:0;font-size:18px;padding:16px 28px;margin-top:20px}
+#rv [hidden]{display:none}
+</style>
+<div id="rv" role="main">
+  <div class="in">
+    <div class="ev" id="rvEv"></div>
+    <h1 id="rvHi"></h1>
+    <div id="rvA"><p>Esta liga es solo para ti. Asegúrate de que nadie más vea la pantalla.</p><button id="rvSee" type="button">Ver a quién le regalo</button></div>
+    <div id="rvB" hidden>
+      <p>Te tocó regalarle a</p>
+      <div class="big" id="rvTo"></div>
+      <div class="gift"><p id="rvTema"></p><p id="rvIdeas"></p><p id="rvPr"></p><p id="rvFe"></p></div>
+      <p style="margin-top:18px">Es secreto, no se lo digas a nadie 🤫</p>
+    </div>
+    <p id="rvErr" hidden>Esta liga no es válida. Pídele una nueva a quien organiza.</p>
+  </div>
+</div>
+
+<div id="app">
+<style>
+header{background:var(--red);color:#fff;padding:34px 0 0}
+header h1{font-size:clamp(34px,6vw,52px)}
+header p{max-width:62ch;margin:10px 0 22px;opacity:.92}
+.steps{display:flex;flex-wrap:wrap}
+.steps a{flex:1 1 180px;color:#fff;text-decoration:none;padding:14px 16px;background:rgba(0,0,0,.18);border-right:1px solid rgba(255,255,255,.18);font-weight:600}
+.steps a b{display:block;font-family:"DM Serif Display",serif;font-weight:400;font-size:28px;line-height:1}
+.steps a span{font-size:13px;opacity:.85;font-weight:400}
+</style>
+<header>
+  <div class="wrap">
+    <h1>Intercambio de gorritos</h1>
+    <p>Captura a cada familia, haz el sorteo y manda a cada quien su liga secreta. Al abrirla, cada persona ve solo a quién le regala. Nadie le regala a alguien de su misma familia.</p>
+    <nav class="steps">
+      <a href="#datos"><b>1</b>Datos del intercambio<span id="sDatos"></span></a>
+      <a href="#familia"><b>2</b>Participantes<span id="sFam">0 personas</span></a>
+      <a href="#sorteo"><b>3</b>Sorteo y envío<span id="sSort">Sin sortear</span></a>
+    </nav>
+  </div>
+</header>
+
+<style>
+section{padding:34px 0;border-bottom:1px solid var(--line)}
+section h2{font-size:clamp(28px,4vw,38px);margin-bottom:6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px;margin-top:18px}
+.full{grid-column:1/-1}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:14px;grid-column:1/-1}
+</style>
+<section id="datos">
+  <div class="wrap">
+    <h2>1. Datos del intercambio</h2>
+    <p class="muted">Esto aparece en los mensajes y en la liga de cada persona.</p>
+    <div class="grid">
+      <div><label for="ev">Nombre del evento</label><input id="ev"></div>
+      <div><label for="fe">Fecha y lugar</label><input id="fe"></div>
+      <div><label for="tm">Qué se regala</label><input id="tm"></div>
+      <div><label for="pr">Presupuesto (opcional)</label><input id="pr" placeholder="Sin presupuesto"></div>
+      <div><label for="org">Organiza</label><input id="org"></div>
+      <div class="two">
+        <div><label for="tpl">Mensaje para cada persona</label><textarea id="tpl" rows="10"></textarea></div>
+        <div><label for="ftpl">Mensaje para el papá o mamá de cada familia</label><textarea id="ftpl" rows="10"></textarea></div>
+      </div>
+      <p class="muted full" style="margin:0">Variables: {nombre} {liga} {ligas} {tema} {presupuesto} {fecha} {evento} {organiza}. También existe {asignado}, pero si la usas, quien manda el mensaje verá la asignación.</p>
+    </div>
+  </div>
+</section>
+
+<style>
+.add{display:grid;grid-template-columns:2fr 1.2fr 1.3fr 1.4fr 2fr auto;gap:10px;align-items:end;margin-top:18px}
+@media(max-width:800px){.add{grid-template-columns:1fr 1fr}.add .btn{grid-column:1/-1}}
+.list{margin-top:18px;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.row{display:grid;grid-template-columns:2fr 1.2fr 1.3fr 1.4fr 2fr 44px;gap:10px;padding:10px 12px;border-top:1px solid var(--line);align-items:center}
+.row:first-child{border-top:0}
+.row.h{background:var(--soft);font-size:13px;font-weight:700;color:var(--muted)}
+.row input,.row select{min-height:40px;padding:6px 10px}
+.row .x{min-height:40px;padding:0;color:var(--red)}
+@media(max-width:800px){.row{grid-template-columns:1fr 1fr}.row.h{display:none}.row .x{justify-self:end}}
+.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;background:var(--pine);color:#fff}
+details{margin-top:16px;background:var(--soft);border-radius:10px;padding:12px 16px}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+#warn{color:var(--red);font-weight:600;font-size:14px}
+</style>
+<section id="familia">
+  <div class="wrap">
+    <h2>2. Participantes</h2>
+    <p class="muted">En <b>Familia</b> pon el mismo nombre a quienes viven juntos (ej. "Familia Paco"): no se sortean entre ellos y en el modo "Por familia" sus ligas van en un solo mensaje. Los niños no necesitan teléfono. El teléfono va a 10 dígitos; la lada de México se agrega sola.</p>
+    <form class="add" id="addF">
+      <div><label for="aN">Nombre</label><input id="aN" required></div>
+      <div><label for="aT">Teléfono</label><input id="aT" inputmode="tel" placeholder="81 1234 5678"></div>
+      <div><label for="aM">Cómo le aviso</label><select id="aM"><option value="wa">WhatsApp</option><option value="sms">SMS</option><option value="per">En persona</option></select></div>
+      <div><label for="aG">Familia</label><input id="aG" list="grupos"></div>
+      <div><label for="aI">Ideas de gorrito (opcional)</label><input id="aI" placeholder="Talla niño, color, con pompón…"></div>
+      <button class="pri btn" type="submit">Agregar</button>
+    </form>
+    <datalist id="grupos"></datalist>
+    <details>
+      <summary>Pegar lista completa (más rápido para 30 personas)</summary>
+      <p class="muted">Una persona por renglón: <b>Nombre, teléfono, familia, ideas</b>. Si alguien no tiene teléfono deja el espacio vacío: <i>Paquito, , Familia Paco, gorro de dinosaurio</i>.</p>
+      <textarea id="bulk" rows="6" placeholder="Paco, 8112345678, Familia Paco&#10;Paquito, , Familia Paco, gorro de dinosaurio"></textarea>
+      <div class="bar"><button id="bulkB" type="button" class="pri">Agregar lista</button></div>
+    </details>
+    <div class="list" id="list"></div>
+    <div class="bar"><span id="cnt" class="muted"></span><span id="warn"></span>
+      <button id="clr" type="button" style="margin-left:auto">Borrar todos</button></div>
+  </div>
+</section>
+
+<style>
+.draw{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:16px}
+.draw .pri{font-size:18px;padding:14px 26px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;border-radius:0}
+.seg button[aria-pressed=true]{background:var(--pine);color:#fff}
+.prog{height:12px;background:var(--soft);border-radius:99px;overflow:hidden;flex:1 1 200px}
+.prog i{display:block;height:100%;background:var(--wa);width:0;transition:width .3s}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px;margin-top:18px}
+.card{border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px;background:var(--bg)}
+.card.ok{background:var(--soft);border-color:var(--wa)}
+.card .top{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.card .nm{font-weight:700}
+.card .to{font-size:14px;color:var(--muted)}
+.card ul{margin:0;padding-left:18px;font-size:14px}
+.card .acts{display:flex;gap:8px;flex-wrap:wrap}
+.wa{background:var(--wa);border-color:var(--wa);color:#fff;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 14px;border-radius:8px;font-weight:600;flex:1}
+.wa.off{background:var(--line);border-color:var(--line);pointer-events:none;color:var(--muted)}
+.chk{font-size:13px;display:flex;gap:6px;align-items:center;font-weight:600}
+.chk input{width:22px;min-height:22px;height:22px}
+.link{background:var(--soft);border-radius:12px;padding:16px;margin-top:18px}
+.panel{background:var(--pine);color:#fff;border-radius:12px;padding:18px;margin-top:18px}
+.panel textarea{background:rgba(255,255,255,.08);color:#fff;border-color:rgba(255,255,255,.3)}
+.panel button{background:transparent;color:#fff;border-color:rgba(255,255,255,.5)}
+#msg{font-weight:600;min-height:1.5em}
+</style>
+<section id="sorteo">
+  <div class="wrap">
+    <h2>3. Sorteo y envío</h2>
+    <p class="muted">El sorteo forma una sola cadena (A le regala a B, B a C…), así nadie se toca a sí mismo ni hay parejas que se regalen mutuamente. Las asignaciones van dentro de cada liga; ni quien envía ni quien reenvía las ve. Tu lista y el sorteo solo se guardan en este navegador: no se suben a internet.</p>
+
+    <div class="draw">
+      <button class="pri" id="go" type="button">Hacer sorteo</button>
+      <div class="seg" role="group" aria-label="Forma de envío"><button type="button" id="mFam">Por familia</button><button type="button" id="mPer">Por persona</button></div>
+      <button id="show" type="button">Mostrar asignaciones</button>
+      <div class="prog" aria-label="Avance de envíos"><i id="pg"></i></div>
+      <span id="pgt" class="muted"></span>
+    </div>
+    <p id="msg" role="status"></p>
+    <div class="cards" id="cards"></div>
+
+    <div class="panel">
+      <h2 style="font-size:26px">Mensaje para el grupo de WhatsApp</h2>
+      <p style="opacity:.85;font-size:14px;margin:6px 0 10px">Para avisar a todos antes de mandar las ligas.</p>
+      <textarea id="grp" rows="7" readonly></textarea>
+      <div class="bar"><button type="button" id="cpG">Copiar mensaje</button></div>
+    </div>
+
+    <details>
+      <summary>Respaldo del sorteo</summary>
+      <p class="muted">Todo se guarda en este navegador. Si vas a cambiar de equipo, copia este código y pégalo en el otro.</p>
+      <textarea id="bk" rows="4"></textarea>
+      <div class="bar"><button type="button" id="cpB">Copiar respaldo</button><button type="button" id="ldB">Cargar respaldo pegado</button></div>
+    </details>
+  </div>
+</section>
+
+<style>
+#ov{position:fixed;inset:0;background:var(--red);color:#fff;display:flex;align-items:center;justify-content:center;padding:24px;z-index:9;text-align:center}
+#ov[hidden],#ov [hidden]{display:none}
+#ov h2{font-size:clamp(30px,7vw,48px);margin:10px 0}
+#ov .big{font-family:"DM Serif Display",serif;font-size:clamp(40px,10vw,72px);line-height:1.05;margin:14px 0}
+#ov button{background:#fff;color:var(--red);border:0;font-size:18px;padding:14px 26px;margin-top:18px}
+#ov #ovX{position:absolute;top:14px;right:14px;background:transparent;color:#fff;border:1px solid rgba(255,255,255,.5);font-size:15px;margin:0;padding:8px 14px}
+</style>
+<div id="ov" hidden role="dialog" aria-modal="true" aria-label="Entrega en persona">
+  <button id="ovX" type="button">Cancelar</button>
+  <div id="ovA"><p>Entrégale el teléfono a</p><h2 id="ovWho"></h2><p style="opacity:.85">Nadie más debe ver la pantalla.</p><button id="ovSee" type="button">Ver a quién le regalo</button></div>
+  <div id="ovB" hidden><p><span id="ovName"></span>, te tocó regalarle a</p><div class="big" id="ovTo"></div><p id="ovIdeas"></p><p id="ovMeta" style="opacity:.85"></p><button id="ovDone" type="button">Listo, ocultar</button></div>
+</div>
+
+<style>footer{padding:26px 0 40px;font-size:14px;color:var(--muted)}</style>
+<footer><div class="wrap">Los nombres precargados son un ejemplo; bórralos con "Borrar todos" y captura a tu familia.</div></footer>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---- codificación de ligas (solo letras y números) ---- */
+const B62='0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz',XK='hapos-gorritos';
+const enc=o=>{const b=new TextEncoder().encode(JSON.stringify(o));let n=1n;for(let i=0;i<b.length;i++)n=n*256n+BigInt(b[i]^XK.charCodeAt(i%XK.length));let s='';while(n>0n){s=B62[Number(n%62n)]+s;n/=62n}return s};
+const dec=s=>{let n=0n;for(const c of s){const v=B62.indexOf(c);if(v<0)throw 0;n=n*62n+BigInt(v)}const a=[];while(n>255n){a.unshift(Number(n%256n));n/=256n}return JSON.parse(new TextDecoder().decode(new Uint8Array(a.map((x,i)=>x^XK.charCodeAt(i%XK.length)))))};
+
+function reveal(){
+  const h=location.hash.slice(1);
+  if(!h.startsWith('g-')){document.body.classList.remove('rv');return false}
+  document.body.classList.add('rv');
+  try{const o=dec(h.slice(2));
+    $('rvEv').textContent='🎁 '+(o.e||'');$('rvHi').textContent='Hola '+o.n;$('rvTo').textContent=o.r;
+    $('rvTema').textContent=o.t?'🧣 Regalo: '+o.t:'';$('rvIdeas').textContent=o.i?'💡 Ideas que dejó: '+o.i:'';
+    $('rvPr').textContent=o.p?'💰 Presupuesto: '+o.p:'';$('rvFe').textContent=o.f?'📅 '+o.f:'';
+    $('rvA').hidden=false;$('rvB').hidden=true;$('rvErr').hidden=true;
+  }catch(e){$('rvHi').textContent='Ups';$('rvA').hidden=true;$('rvB').hidden=true;$('rvErr').hidden=false}
+  return true;
+}
+$('rvSee').addEventListener('click',()=>{$('rvA').hidden=true;$('rvB').hidden=false});
+window.addEventListener('hashchange',reveal);
+reveal();
+
+/* ---- organizador ---- */
+const KEY='intercambio-familiar-v1';
+const OLD_TPL='🎁 *{evento}*\n\nHola {nombre}, ya se hizo el sorteo del intercambio.';
+const TPL=`🎁 *{evento}*
+
+Hola {nombre}, ya se hizo el sorteo. Abre tu liga para ver a quién le regalas. Es solo para ti:
+{liga}
+
+🧣 Regalo: {tema}
+💰 Presupuesto: {presupuesto}
+📅 {fecha}
+
+— {organiza}`;
+const FTPL=`🎁 *{evento}*
+
+Hola {nombre}, ya se hizo el sorteo. Aquí van las ligas de tu familia. Pásale a cada quien la suya *sin abrirla*, para que siga siendo sorpresa:
+
+{ligas}
+
+🧣 Regalo: {tema}
+💰 Presupuesto: {presupuesto}
+📅 {fecha}
+
+— {organiza}`;
+const MED=[['wa','WhatsApp'],['sms','SMS'],['per','En persona']];
+const med=x=>x.m||'wa';
+const sample=[["Paco","8111111111","Familia Paco",""],["Laura","8122222222","Familia Paco","Gorro tejido gris"],["Paquito","","Familia Paco","Gorro de dinosaurio, talla niño"],["Beto","8133333333","Familia Bernal",""],["Mariana","8144444444","Familia Bernal",""],["Suegro","8155555555","Los Hapos",""],["Suegra","","Los Hapos","Con pompón"],["Tía Sofía","8166666666","Familia Garza",""],["Diego","","Familia Garza",""]];
+let S={ev:'Intercambio de gorritos 2026',fe:'25 de diciembre, en casa de Los Hapos',tm:'Gorrito para el frío',pr:'',org:'Beto',tpl:TPL,ftpl:FTPL,
+  mode:'fam',heads:{},
+  p:sample.map((r,i)=>({id:'p'+i,n:r[0],t:r[1],g:r[2],i:r[3],m:'wa'})),a:null,sent:{},show:false};
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.p){
+  if(!s.tpl||s.tpl.startsWith(OLD_TPL))s.tpl=TPL;
+  if(s.ev==='Intercambio Navidad 2026')s.ev=S.ev;
+  if(s.fe==='24 de diciembre, en casa de la abuela')s.fe=S.fe;
+  if(['$500','$300'].includes(s.pr))s.pr='';
+  S=Object.assign(S,s)}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}$('bk').value=btoa(unescape(encodeURIComponent(JSON.stringify(S))))};
+const say=t=>{$('msg').textContent=t};
+const phone=t=>{let d=String(t||'').replace(/\D/g,'');if(d.length===13&&d.startsWith('521'))d='52'+d.slice(3);if(d.length===10)d='52'+d;return d.length>=11?d:''};
+const byId=id=>S.p.find(p=>p.id===id);
+const BASE=location.href.split('#')[0];
+const linkFor=x=>{const r=byId(S.a[x.id]);return BASE+'#g-'+enc({n:x.n,r:r.n,i:r.i||undefined,t:S.tm||undefined,p:S.pr||undefined,f:S.fe||undefined,e:S.ev||undefined})};
+const vars=(t,x)=>t.split('\n').filter(l=>!(/\{presupuesto\}/.test(l)&&!S.pr.trim())&&!(/\{fecha\}/.test(l)&&!S.fe.trim())&&!(/\{tema\}/.test(l)&&!S.tm.trim())).join('\n').replace(/\{presupuesto\}/g,S.pr).replace(/\{fecha\}/g,S.fe).replace(/\{tema\}/g,S.tm).replace(/\{evento\}/g,S.ev).replace(/\{organiza\}/g,S.org).replace(/\{nombre\}/g,x.n);
+const msgPer=x=>vars(S.tpl,x).replace(/\{liga\}/g,linkFor(x)).replace(/\{asignado\}/g,byId(S.a[x.id]).n).replace(/\{ligas\}/g,linkFor(x));
+const msgFam=(head,mem)=>vars(S.ftpl,head).replace(/\{ligas\}/g,mem.map(m=>`👉 *${m.n}*:\n${linkFor(m)}`).join('\n\n')).replace(/\{liga\}/g,linkFor(head)).replace(/\{asignado\}/g,byId(S.a[head.id]).n);
+const sendHref=(x,text)=>{const ph=phone(x.t),t=encodeURIComponent(text);if(!ph)return'';return med(x)==='sms'?`sms:+${ph}?&body=${t}`:`https://wa.me/${ph}?text=${t}`};
+
+['ev','fe','tm','pr','org','tpl','ftpl'].forEach(k=>{$(k).value=S[k];$(k).addEventListener('input',()=>{S[k]=$(k).value;save();renderCards();renderGrp();head()})});
+
+function head(){
+  $('sDatos').textContent=[S.tm,S.fe.split(',')[0]].filter(Boolean).join(' · ');
+  $('sFam').textContent=S.p.length+' personas · '+new Set(S.p.map(x=>x.g).filter(Boolean)).size+' familias';
+  const n=S.p.filter(x=>S.sent[x.id]).length;
+  $('sSort').textContent=S.a?`Sorteado · ${n}/${S.p.length} avisados`:'Sin sortear';
+}
+function renderList(){
+  const gs=[...new Set(S.p.map(x=>x.g).filter(Boolean))];
+  $('grupos').innerHTML=gs.map(g=>`<option value="${esc(g)}">`).join('');
+  $('list').innerHTML=`<div class="row h"><span>Nombre</span><span>Teléfono</span><span>Cómo le aviso</span><span>Familia</span><span>Ideas de gorrito</span><span></span></div>`+
+   (S.p.length?S.p.map(x=>`<div class="row" data-id="${x.id}">
+    <input data-k="n" value="${esc(x.n)}" aria-label="Nombre">
+    <input data-k="t" value="${esc(x.t)}" inputmode="tel" aria-label="Teléfono" placeholder="${x.g?'Opcional':''}">
+    <select data-k="m" aria-label="Cómo le aviso">${MED.map(([v,l])=>`<option value="${v}" ${med(x)===v?'selected':''}>${l}</option>`).join('')}</select>
+    <input data-k="g" value="${esc(x.g)}" list="grupos" aria-label="Familia">
+    <input data-k="i" value="${esc(x.i)}" aria-label="Ideas">
+    <button class="x" data-del aria-label="Quitar a ${esc(x.n)}">✕</button></div>`).join('')
+   :`<div class="row"><span class="muted">Aún no hay participantes.</span></div>`);
+  $('cnt').textContent=S.p.length+' participantes';
+  const fams=gs.filter(g=>!S.p.some(x=>x.g===g&&phone(x.t)));
+  const big=Object.entries(S.p.reduce((m,x)=>{if(x.g)m[x.g]=(m[x.g]||0)+1;return m},{})).find(([g,c])=>c>S.p.length/2);
+  $('warn').textContent=[fams.length?`Sin teléfono para avisar: ${fams.join(', ')}`:'',big?`"${big[0]}" tiene más de la mitad de las personas; el sorteo no sería posible`:''].filter(Boolean).join(' · ');
+  head();
+}
+function changed(){if(S.a){S.a=null;S.sent={};say('La lista cambió: vuelve a hacer el sorteo.')}save();renderCards();renderGrp()}
+
+$('list').addEventListener('change',e=>{const r=e.target.closest('.row');if(!r||!e.target.dataset.k)return;const x=byId(r.dataset.id),k=e.target.dataset.k;x[k]=e.target.value.trim();
+  if(['i','t','m'].includes(k)){save();renderCards();renderList();return}changed();renderList()});
+$('list').addEventListener('click',e=>{if(!e.target.closest('[data-del]'))return;const id=e.target.closest('.row').dataset.id;S.p=S.p.filter(p=>p.id!==id);changed();renderList()});
+const uid=()=>'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+$('addF').addEventListener('submit',e=>{e.preventDefault();const n=$('aN').value.trim();if(!n)return;
+  S.p.push({id:uid(),n,t:$('aT').value.trim(),m:$('aM').value,g:$('aG').value.trim(),i:$('aI').value.trim()});
+  ['aN','aT','aI'].forEach(k=>$(k).value='');$('aN').focus();changed();renderList()});
+$('bulkB').addEventListener('click',()=>{const rows=$('bulk').value.split('\n').map(l=>l.split(/\t|,/).map(s=>s.trim())).filter(r=>r[0]);
+  rows.forEach(r=>S.p.push({id:uid(),n:r[0],t:r[1]||'',m:'wa',g:r[2]||'',i:r.slice(3).filter(Boolean).join(', ')}));$('bulk').value='';changed();renderList();say(rows.length+' personas agregadas.')});
+let clrArm=false;
+$('clr').addEventListener('click',()=>{if(!clrArm){clrArm=true;$('clr').textContent='¿Seguro? Toca otra vez';setTimeout(()=>{clrArm=false;$('clr').textContent='Borrar todos'},3000);return}
+  S.p=[];S.heads={};clrArm=false;$('clr').textContent='Borrar todos';changed();renderList()});
+
+function draw(){
+  const P=S.p,n=P.length;if(n<3)return null;
+  const ok=(a,b)=>a.id!==b.id&&!(a.g&&a.g===b.g);
+  for(let t=0;t<20000;t++){
+    const o=[...P];for(let i=n-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[o[i],o[j]]=[o[j],o[i]]}
+    let good=true;for(let i=0;i<n;i++)if(!ok(o[i],o[(i+1)%n])){good=false;break}
+    if(good){const a={};for(let i=0;i<n;i++)a[o[i].id]=o[(i+1)%n].id;return a}
+  }
+  return null;
+}
+$('go').addEventListener('click',()=>{
+  if(S.p.length<3){say('Se necesitan al menos 3 participantes.');return}
+  const b=$('go');
+  if(S.a&&!b.dataset.arm){b.dataset.arm=1;b.textContent='¿Repetir sorteo? Toca otra vez';setTimeout(()=>{delete b.dataset.arm;renderCards()},3000);return}
+  delete b.dataset.arm;
+  const a=draw();if(!a){say('No se encontró una combinación válida. Revisa que ninguna familia tenga más de la mitad de las personas.');return}
+  S.a=a;S.sent={};S.show=false;save();renderCards();renderGrp();head();
+  say(`Sorteo listo para ${S.p.length} personas. Ahora manda los mensajes con los botones verdes.`);
+});
+$('show').addEventListener('click',()=>{S.show=!S.show;save();renderCards()});
+$('mFam').addEventListener('click',()=>{S.mode='fam';save();renderCards()});
+$('mPer').addEventListener('click',()=>{S.mode='per';save();renderCards()});
+
+function units(){
+  if(S.mode!=='fam')return S.p.map(x=>({key:x.id,mem:[x]}));
+  const out=[],seen={};
+  S.p.forEach(x=>{if(!x.g){out.push({key:x.id,mem:[x]});return}if(!seen[x.g]){seen[x.g]={key:'g:'+x.g,g:x.g,mem:[]};out.push(seen[x.g])}seen[x.g].mem.push(x)});
+  return out;
+}
+const headOf=u=>{if(!u.g)return u.mem[0];const h=u.mem.find(m=>m.id===S.heads[u.g]&&phone(m.t));return h||u.mem.find(m=>phone(m.t))||u.mem[0]};
+function renderCards(){
+  $('go').textContent=S.a?'Volver a sortear':'Hacer sorteo';
+  $('mFam').setAttribute('aria-pressed',S.mode==='fam');$('mPer').setAttribute('aria-pressed',S.mode!=='fam');
+  $('show').style.display=S.a?'':'none';$('show').textContent=S.show?'Ocultar asignaciones':'Mostrar asignaciones';
+  if(!S.a){$('cards').innerHTML='';$('pg').style.width='0';$('pgt').textContent='';return}
+  $('cards').innerHTML=units().map(u=>{
+    const h=headOf(u),solo=!u.g,done=u.mem.every(m=>S.sent[m.id]),ph=phone(h.t);
+    const text=solo?msgPer(h):msgFam(h,u.mem),href=sendHref(h,text);
+    const main=solo&&med(h)==='per'?`<button type="button" class="wa" data-per="${h.id}">Mostrar en persona</button>`
+      :`<a class="wa ${href?'':'off'}" href="${href||'#'}" ${med(h)==='sms'?'':'target="_blank" rel="noopener"'} data-wa>${med(h)==='sms'?'Enviar SMS':'Enviar por WhatsApp'}${solo?'':' a '+esc(h.n)}</a>`;
+    const who=solo?`<div class="to">${S.show?'Le regala a <b>'+esc(byId(S.a[h.id]).n)+'</b>':'Asignación oculta 🔒'}${ph||med(h)==='per'?'':' · <b style="color:var(--red)">falta teléfono</b>'}</div>`
+      :`<ul>${u.mem.map(m=>`<li>${esc(m.n)}${S.show?' → <b>'+esc(byId(S.a[m.id]).n)+'</b>':''} <button type="button" data-per="${m.id}" style="min-height:32px;padding:2px 8px;font-size:13px;margin-left:4px">en persona</button></li>`).join('')}</ul>
+       <label class="muted" style="margin:0">Se lo mando a:<select data-head="${esc(u.g)}" style="margin-top:4px">${u.mem.filter(m=>phone(m.t)).map(m=>`<option value="${m.id}" ${m.id===h.id?'selected':''}>${esc(m.n)} (${med(m)==='sms'?'SMS':'WhatsApp'})</option>`).join('')||'<option>Nadie tiene teléfono</option>'}</select></label>`;
+    return `<div class="card ${done?'ok':''}" data-key="${esc(u.key)}">
+      <div class="top"><span class="nm">${esc(solo?h.n:u.g)}</span>${solo&&h.g?`<span class="tag">${esc(h.g)}</span>`:solo?'':`<span class="tag">${u.mem.length} personas</span>`}</div>
+      ${who}
+      <div class="acts">${main}<button type="button" data-cp>Copiar</button></div>
+      <label class="chk"><input type="checkbox" data-ok ${done?'checked':''}> Avisado</label></div>`}).join('');
+  const n=S.p.filter(x=>S.sent[x.id]).length;$('pg').style.width=(n/S.p.length*100)+'%';$('pgt').textContent=`${n} de ${S.p.length} avisados`;
+}
+const unitOf=key=>units().find(u=>u.key===key);
+$('cards').addEventListener('click',async e=>{const c=e.target.closest('.card');if(!c)return;const u=unitOf(c.dataset.key);if(!u)return;
+  if(e.target.closest('[data-wa]')){u.mem.forEach(m=>S.sent[m.id]=true);save();setTimeout(()=>{renderCards();head()},300)}
+  if(e.target.closest('[data-cp]')){const h=headOf(u);try{await navigator.clipboard.writeText(u.g?msgFam(h,u.mem):msgPer(h));say('Mensaje copiado.')}catch(err){say('No se pudo copiar en este navegador.')}}
+  const pb=e.target.closest('[data-per]');if(pb){const x=byId(pb.dataset.per),r=byId(S.a[x.id]);
+    curId=x.id;$('ovA').hidden=false;$('ovB').hidden=true;$('ovWho').textContent=x.n;$('ovName').textContent=x.n;$('ovTo').textContent=r.n;
+    $('ovIdeas').textContent=r.i?'Ideas que dejó: '+r.i:'';$('ovMeta').textContent=[S.tm,S.pr.trim()&&'Presupuesto: '+S.pr,S.fe].filter(Boolean).join(' · ');
+    $('ov').hidden=false;$('ovSee').focus()}});
+$('cards').addEventListener('change',e=>{const c=e.target.closest('.card');if(!c)return;
+  if(e.target.matches('[data-head]')){S.heads[e.target.dataset.head]=e.target.value;save();renderCards();return}
+  if(e.target.matches('[data-ok]')){unitOf(c.dataset.key).mem.forEach(m=>S.sent[m.id]=e.target.checked);save();renderCards();head()}});
+
+let curId=null;
+$('ovSee').addEventListener('click',()=>{$('ovA').hidden=true;$('ovB').hidden=false;$('ovDone').focus()});
+$('ovDone').addEventListener('click',()=>{S.sent[curId]=true;save();$('ov').hidden=true;renderCards();head();say('Listo. Asignación entregada en persona.')});
+$('ovX').addEventListener('click',()=>{$('ov').hidden=true});
+
+function renderGrp(){$('grp').value=`🎄 *${S.ev}* 🎄\n\nYa estamos ${S.p.length} en el intercambio.\n🧣 Regalo: ${S.tm}${S.pr.trim()?'\n💰 Presupuesto: '+S.pr:''}\n📅 ${S.fe}\n\nEn un rato le mando a cada familia las ligas secretas. Papás: a cada hijo pásenle la suya sin abrirla 🤫\nSi quieren, dejen aquí sus ideas (talla, color).\n\n— ${S.org}`}
+const copy=async(id,t)=>{try{await navigator.clipboard.writeText($(id).value);say(t)}catch(e){$(id).select();say('Selecciona y copia el texto manualmente.')}};
+$('cpG').addEventListener('click',()=>copy('grp','Mensaje para el grupo copiado.'));
+$('cpB').addEventListener('click',()=>copy('bk','Respaldo copiado.'));
+$('ldB').addEventListener('click',()=>{try{const s=JSON.parse(decodeURIComponent(escape(atob($('bk').value.trim()))));if(!s.p)throw 0;S=Object.assign(S,s);
+  ['ev','fe','tm','pr','org','tpl','ftpl'].forEach(k=>$(k).value=S[k]||'');save();renderList();renderCards();renderGrp();head();say('Respaldo cargado.')}catch(e){say('El código de respaldo no es válido.')}});
+
+save();renderList();renderCards();renderGrp();head();
+}
+</script>
+</body>
+</html>
